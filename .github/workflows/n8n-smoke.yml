@@ -1,0 +1,18 @@
+name: n8n runtime smoke test
+on:
+  push:
+    paths:
+      - 'n8n/**'
+      - '.github/workflows/n8n-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import and execute champion workflow
+        run: |
+          docker run --rm -v "$PWD/n8n:/workflows:ro" -e N8N_DIAGNOSTICS_ENABLED=false --entrypoint /bin/sh docker.n8n.io/n8nio/n8n:latest -c 'n8n import:workflow --input=/workflows/champion_intelligence.json && n8n execute --file=/workflows/champion_intelligence.json'
