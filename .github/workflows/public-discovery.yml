@@ -1,0 +1,24 @@
+name: Public signal discovery
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'public_signals.py'
+      - '.github/workflows/public-discovery.yml'
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python public_signals.py > public-signals.json
+      - run: python -c "import json; print('Public discovery records:',len(json.load(open('public-signals.json'))))" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-signals
+          path: public-signals.json
+          retention-days: 7
