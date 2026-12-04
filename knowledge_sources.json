@@ -1,0 +1,39 @@
+{
+  "sources": [
+    {
+      "name": "Anand Prakash on PGX",
+      "url": "https://pgxhq.com/episodes/i-interviewed-an-ethical-hacker-anand-prakash-on-ai-scams-and-what/",
+      "date": "2026-10-09",
+      "status": "episode metadata verified; transcript review pending",
+      "purpose": "Responsible disclosure, defensive research practices and bounty economics"
+    },
+    {
+      "name": "OWASP",
+      "url": "https://owasp.org/",
+      "purpose": "Defensive security standards"
+    },
+    {
+      "name": "CISA KEV",
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "purpose": "Defensive prioritization"
+    },
+    {
+      "name": "NVD",
+      "url": "https://nvd.nist.gov/",
+      "purpose": "Vulnerability reference"
+    }
+  ],
+  "providers": [
+    {
+      "name": "Mesh API",
+      "url": "https://meshapi.ai",
+      "status": "candidate; API documentation, pricing and credentials pending"
+    },
+    {
+      "name": "Ollama",
+      "url": "https://ollama.com",
+      "status": "local adapter committed; runtime pending"
+    }
+  ],
+  "policy": "Human-reviewed educational summaries only; no external scanning or automated submissions."
+}
