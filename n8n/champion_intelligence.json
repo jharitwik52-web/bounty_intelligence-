@@ -1,0 +1,94 @@
+{
+  "name": "Champion Intelligence",
+  "nodes": [
+    {
+      "id": "trigger",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "input",
+      "name": "Synthetic champion events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{person:'Synthetic founder',company:'Example',source_url:'https://example.com/careers',source_date:'2026-01-01',evidence:'Hiring founding CTO',event_type:'leadership_hiring'}},{json:{person:'Synthetic executive',company:'Example Health',source_url:'https://example.com/news',source_date:'2026-01-01',evidence:'Public discussion of care coordination',event_type:'industry_discussion'}}];"
+      }
+    },
+    {
+      "id": "gate",
+      "name": "Validate and deduplicate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const seen=new Set();return $input.all().filter(({json:r})=>{if(!r.person||!r.company||!r.evidence||!/^https?:\\/\\//.test(r.source_url||'')||!/^\\d{4}-\\d{2}-\\d{2}$/.test(r.source_date||'')||!Number.isFinite(Date.parse(r.source_date)))return false;const k=[r.person,r.company,r.event_type,r.source_url].join('|').toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});"
+      }
+    },
+    {
+      "id": "route",
+      "name": "Champion intelligence routing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const routes={leadership_hiring:'enterprise_sales',industry_discussion:'content_and_demand',customer_move:'relationship_review',competitor_activity:'competitive_intelligence',investor_activity:'investment_review',sales_advocacy:'deal_review',buyer_request:'enterprise_sales'};return $input.all().map(({json:r})=>({json:{...r,queue:routes[r.event_type]||'watchlist',priority:r.event_type==='leadership_hiring'&&/\\bCTO\\b/i.test(r.evidence)?'high':'review',buying_intent:r.event_type==='buyer_request'?'direct_claim_needs_verification':'inferred_or_unknown',human_review:true,model_status:'not_connected'}}));"
+      }
+    }
+  ],
+  "connections": {
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Synthetic champion events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthetic champion events": {
+      "main": [
+        [
+          {
+            "node": "Validate and deduplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate and deduplicate": {
+      "main": [
+        [
+          {
+            "node": "Champion intelligence routing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
