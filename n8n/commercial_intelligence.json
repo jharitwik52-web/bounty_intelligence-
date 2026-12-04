@@ -1,0 +1,94 @@
+{
+  "name": "Commercial Intelligence - synthetic starter",
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Manual test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "sample",
+      "name": "Synthetic input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return [{json:{company:'Synthetic buyer',source_url:'https://example.com/rfp',source_date:'2026-01-01',evidence:'Synthetic ERP requirement',signal_type:'rfp'}}];"
+      }
+    },
+    {
+      "id": "validate",
+      "name": "Evidence gate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const seen=new Set(); return $input.all().filter(({json:r})=>{if(!r.company||!r.evidence||!/^https?:\\/\\//.test(r.source_url||'')||!/^\\d{4}-\\d{2}-\\d{2}$/.test(r.source_date||''))return false;const k=r.source_url+'|'+r.evidence;if(seen.has(k))return false;seen.add(k);return true;});"
+      }
+    },
+    {
+      "id": "rank",
+      "name": "Commercial review queue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "jsCode": "return $input.all().map(({json:r})=>({json:{...r,review_required:true,score:['rfp','buyer_request','vendor_replacement'].includes(r.signal_type)?30:0,model_status:'not connected',next_action:'Verify buyer, budget and eligibility'}}));"
+      }
+    }
+  ],
+  "connections": {
+    "Manual test": {
+      "main": [
+        [
+          {
+            "node": "Synthetic input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Synthetic input": {
+      "main": [
+        [
+          {
+            "node": "Evidence gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evidence gate": {
+      "main": [
+        [
+          {
+            "node": "Commercial review queue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
