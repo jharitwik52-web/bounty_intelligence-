@@ -1,0 +1,22 @@
+name: Daily n8n intelligence validation
+on:
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/n8n-daily.yml'
+permissions:
+  contents: read
+concurrency:
+  group: daily-n8n-validation
+  cancel-in-progress: false
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Execute both synthetic workflows
+        run: |
+          docker run --rm -v "$PWD/n8n:/workflows:ro" -e N8N_DIAGNOSTICS_ENABLED=false --entrypoint /bin/sh docker.n8n.io/n8nio/n8n:latest -c 'n8n execute --file=/workflows/champion_intelligence.json && n8n execute --file=/workflows/commercial_intelligence.json'
