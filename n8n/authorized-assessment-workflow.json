@@ -1,0 +1,176 @@
+{
+  "name": "InterBiz Authorized Security Assessment",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "interbiz-security-assessment",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-start",
+      "name": "Assessment Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.authorization_confirmed }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "authorization-check",
+      "name": "Authorization Confirmed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SECURITY_API_BASE_URL + '/assessments' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { target_url: $json.body.target_url, authorization_confirmed: true, assessment_name: $json.body.assessment_name || 'Authorized application assessment' } }}",
+        "options": {}
+      },
+      "id": "create-assessment",
+      "name": "Create Assessment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SECURITY_API_BASE_URL + '/assessments/' + $json.id + '/tournament' }}",
+        "options": {}
+      },
+      "id": "run-tournament",
+      "name": "Run Parallel Agent Tournament",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: true, result: $json } }}",
+        "options": {}
+      },
+      "id": "respond-success",
+      "name": "Return Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1020,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { accepted: false, error: 'Explicit authorization confirmation is required.' } }}",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "respond-denied",
+      "name": "Reject Unconfirmed Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Assessment Request": {
+      "main": [
+        [
+          {
+            "node": "Authorization Confirmed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorization Confirmed?": {
+      "main": [
+        [
+          {
+            "node": "Create Assessment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Unconfirmed Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Assessment": {
+      "main": [
+        [
+          {
+            "node": "Run Parallel Agent Tournament",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Parallel Agent Tournament": {
+      "main": [
+        [
+          {
+            "node": "Return Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1"
+}
